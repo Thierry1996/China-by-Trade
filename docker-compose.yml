@@ -1,0 +1,34 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: cbt-postgres
+    environment:
+      POSTGRES_USER: cbt
+      POSTGRES_PASSWORD: cbt
+      POSTGRES_DB: cbt
+    ports:
+      - "5432:5432"
+    volumes:
+      - cbt_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cbt -d cbt"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build: .
+    container_name: cbt-app
+    ports:
+      - "3000:3000"
+    environment:
+      DATABASE_URL: postgresql://cbt:cbt@postgres:5432/cbt
+      NEXTAUTH_URL: http://localhost:3000
+      NEXTAUTH_SECRET: dev-secret-change-me
+      NEXT_PUBLIC_SITE_URL: http://localhost:3000
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  cbt_pg:
